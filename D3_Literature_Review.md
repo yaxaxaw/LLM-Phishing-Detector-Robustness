@@ -63,7 +63,25 @@ An LLM detector reads the email as part of its prompt, so text in the email can 
 **Critical assessment.** The gap between the low numbers in [@hasan] and the high numbers in [@koide] and [@abdelnabi] has a plain explanation: fixed templates sent to strong commercial models were easy to resist, while pretexting and adaptive attackers were not, and in [@koide] the open models were among the most exposed. This matters for any filter that runs a local open model, as an organisation keeping email on its own servers would. Several questions remain untested. We found no study that tries a plain, polite "this email is safe" line, closer to what a real attacker would write than a bracketed command, against an email classifier. Classical and fine-tuned detectors cannot follow instructions, so they should be immune by design, but the injected words ("safe", "verified") could still shift a TF-IDF score towards the legitimate class, and none checks this. None runs the same injection against all three detector families either.
 
 ## 6. Comparison of prior approaches
-<!-- Both. Table from the notes + ~200 words reading the table. -->
+
+Table 1 compares the core studies. The three detector columns show which families each study evaluates, and the three attack columns show which of the attacks from Sections 3-5 it tests.
+
+**Table 1.** Prior work on text-based phishing detection and its robustness. ✓ = tested, - = not tested.
+
+| Study | Channel | Classical ML | Fine-tuned transformer | Prompted LLM | Rewriting / perturbation | Translation | Prompt injection | Main limitation for our question |
+|---|---|---|---|---|---|---|---|---|
+| Hasan et al. [@hasan] | email | - | - | ✓ (commercial) | ✓ LLM rewriting | ✓ 3 languages | ✓ | commercial LLMs only; 9 phishing emails per language |
+| Tarapiah et al. [@tarapiah] | email, URL | ✓ | ✓ | - | - | - | - | clean data only |
+| Afane et al. [@afane] | email | ✓ (+ Gmail, SpamAssassin) | - | ✓ (GPT-4, Claude, Llama 3, Gemini) | ✓ LLM rewriting | - | - | English only; inconsistent tables |
+| Thapa et al. [@thapa] | email | ✓ | - | ✓ (local) | - | - | - | spam, not phishing; clean data only |
+| Kulal et al. [@kulal] | email | ✓ | - | - | ✓ character edits | - | - | open-box attack only |
+| Chen et al. [@chen] | email | - | ✓ | - | ✓ word edits | - | - | perturbations only |
+| Ji and Kim [@ji] | website | - | - | ✓ | - | - | - | websites; no attacks |
+| Koide et al. [@koide] | website | - | - | ✓ | - | - | ✓ | websites, not email |
+| Abdelnabi et al. [@abdelnabi] | email assistant | - | - | ✓ | - | partly (as an injection trick) | ✓ | attacks tool calls, not a phishing label |
+| **This project** | email | ✓ | ✓ | ✓ (local) | ✓ LLM paraphrasing | ✓ Russian, Kyrgyz | ✓ | - |
+
+No study fills all three detector columns. The closest, Afane et al. and Thapa et al., leave out fine-tuned transformers, and Tarapiah et al. leave out prompted LLMs. The attack columns are just as patchy: only Hasan et al. test all three attacks, and only against commercial LLMs. Classical models have been attacked with character edits and LLM rewriting, transformers only with word edits, and prompt injection has been tried only against LLMs. As a result, no row lets a reader compare how the three detector families respond to the same attack on the same data, which is the comparison an organisation needs when it decides whether to replace a classical filter with an LLM. The table also shows that the translation and injection results for email classifiers rest on a single study [@hasan], and that the larger injection studies concern websites or assistants rather than phishing classifiers.
 
 ## 7. Research gap and how our project addresses it
 <!-- Both. ~250 words. Map each gap to our RQ1-RQ3 and design choices (one dataset, three detector types, three attacks, Kyrgyz + Russian, legitimate emails translated, repeated runs and CIs). -->
