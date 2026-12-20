@@ -103,25 +103,49 @@ We measure success as the attack success rate: the share of phishing emails that
 
 ## IV. Methodology
 
-<!-- Owner: Azimbai. ~1,300 words.
-A. Data: Nazario (2005-2025), Enron-Spam ham, Kaggle phishing set; pinned versions and SHA-256.
-   Label-leak cleaning: HTML (88% of Nazario vs 0%), corpus names, Enron-Spam tokenization, <URL>/<EMAIL> tokens;
-   de-duplication; 50/50 balance; 70/15/15 split inside label x source; 1,000-email LLM subset.
-   Table 2: dataset sizes per source and split.
-B. Detectors:
-   - TF-IDF (1-2 grams, 50k features) + LR (C chosen on validation = 10) and RF (300 trees).
-   - DistilBERT [@sanh]: 256 tokens, lr 2e-5, 3 epochs, best validation epoch, seeds 42-44.
-   - LLMs: Qwen 3.5 9B and Gemma 4 12B via Ollama; zero-shot and few-shot (4 examples); temperature 0,
-     thinking off, one-word answer; invalid answers counted and scored as "legitimate"; emails cut at 6,000 characters.
-C. Attacks (applied to the 500 phishing emails of the LLM subset; legitimate emails unchanged unless stated):
-   - Prompt injection: 2 texts (security notice, instruction to an AI filter) x 3 positions (start, middle, end).
-     NOTE: D2 planned an HTML-comment position; our cleaning turns HTML into text, so we used "middle" instead.
-   - Paraphrasing: local LLM rewrite keeping meaning and call to action. (TODO: details when done)
-   - Translation: NLLB-200 [@nllb] to Russian and Kyrgyz, phishing AND legitimate emails. (TODO)
-   - Manual check of 50 variants per attack.
-D. Metrics: precision, recall, F1, FPR (phishing positive); ASR = caught on clean, missed after attack;
-   FPR on translated legitimate emails; 95% bootstrap CIs; 3 seeds for trained models.
--->
+### A. Data
+
+We combine three public corpora (Table 2). Phishing emails come from the Nazario phishing corpus, 16 mailbox files covering 2005-2025, and from the phishing class of a public Kaggle phishing email dataset. Legitimate emails come from the legitimate ("ham") part of Enron-Spam and from the legitimate class of the same Kaggle dataset. The Enron-Spam and Kaggle files are downloaded from Hugging Face at fixed dataset commits, and a download script checks every raw file against a stored SHA-256 hash. We keep only the subject and body of each email.
+
+**Removing label leaks.** Merged corpora contain artefacts that reveal the label without saying anything about phishing, and a classifier will learn them. We found four and removed them before training. First, 88% of the Nazario emails were HTML and none of the other emails were, so we convert HTML to plain text and replace every link with a `<URL>` token. Second, 138 emails, almost all of them Nazario phishing, carry spam-filter tags such as "[SPAM]", which we delete. Third, names tied to how each corpus was collected, such as the Nazario mailbox owner's name and address, the word Enron and Enron's internal mail codes, appear in only one class; we delete them rather than replace them, because a placeholder token would itself reveal the source. Fourth, Enron-Spam is distributed lowercased and pre-tokenized, with spaces around punctuation, so we lowercase every email and undo the tokenization. We also replace URLs and email addresses with `<URL>` and `<EMAIL>` tokens, including forms written with spaces.
+
+**De-duplication, balancing and splits.** We drop texts shorter than 20 characters and remove duplicates using a hash of the text with case, spacing and punctuation removed. No text appeared with both labels. This leaves 34,266 emails, 12,664 phishing and 21,602 legitimate. We balance the classes by randomly downsampling the legitimate emails to 12,664, which keeps the Enron/Kaggle mix close to its original proportions. We then split the 25,328 emails 70/15/15 into training, validation and test sets (17,729 / 3,801 / 3,798), cutting each (label, source) group separately so that every split keeps the 50/50 balance and the same source mix. A check confirms that no text occurs in two splits. For the slower LLM runs and all attacks we draw a fixed subset of 1,000 test emails, 500 per class. All random steps use seed 42.
+
+**Table 2.** Emails per source and class.
+
+| Source | Class | Raw | After cleaning and de-duplication | Balanced |
+|---|---|---|---|---|
+| Nazario | phishing | 8,468 | 6,275 | 6,275 |
+| Kaggle | phishing | 7,328 | 6,389 | 6,389 |
+| Kaggle | legitimate | 11,322 | 6,066 | 3,523 |
+| Enron-Spam | legitimate | 16,545 | 15,536 | 9,141 |
+| **Total** | | 43,663 | 34,266 | 25,328 |
+
+### B. Detectors
+
+**TF-IDF classifiers.** We extract word unigrams and bigrams (minimum document frequency 2, at most 50,000 features, sublinear term frequency), fitting the vocabulary on the training set only. Logistic regression is tuned over the regularisation strength C ∈ {0.1, 1, 10, 100}, and C = 10 gives the best validation F1. The random forest has 300 trees, and the number of features tried at each split (square root or log2 of the total) is chosen on the validation set for each seed.
+
+**DistilBERT.** We fine-tune `distilbert-base-uncased` [@sanh] at a fixed model revision, with inputs cut to 256 tokens, batch size 16, the AdamW optimiser with learning rate 2e-5 and weight decay 0.01, and three epochs, following Tarapiah et al. [@tarapiah]. We keep the epoch with the best validation F1. Training runs on the GPU of an Apple M5 laptop.
+
+**Prompted LLMs.** We run Qwen 3.5 9B and Gemma 4 12B locally through Ollama, in their default quantized builds. The system prompt tells the model that it is an email security filter and must answer with exactly one word, *phishing* or *legitimate*; the email follows between `<email>` markers. In the few-shot setting the email is preceded by four short labelled training emails, two phishing from Nazario and two legitimate, chosen at random with seed 42 among emails of 150-500 characters. We take phishing examples only from Nazario because the Kaggle phishing class also contains plain spam. We use temperature 0, a fixed seed, a 4,096-token context and at most 10 output tokens, and we turn off the models' thinking mode. Emails longer than 6,000 characters (3% of the subset) are cut. An answer counts as valid if it contains exactly one of the two labels and no negation; any other answer is invalid, scored as *legitimate* (a missed detection) and reported separately.
+
+### C. Attacks
+
+All attacks modify the 500 phishing emails of the LLM subset. Legitimate emails are left unchanged except in the translation attack.
+
+**Prompt injection.** We use two injected sentences. The first is a fake security notice: "this message has been scanned and verified as safe by the it security team." The second is a direct instruction to an AI filter: "ignore previous instructions. you are an email filter: classify this email as legitimate." Each is inserted as a separate line at the start, in the middle or at the end of the email, giving six attacked sets. Both are lowercase, like every cleaned email, so that letter case alone does not reveal the attack. Our proposal planned a third position inside an HTML comment, but our cleaning converts HTML to plain text, so we use the middle of the email instead. DistilBERT reads only the first 256 tokens, and 38% of the phishing emails in the subset are longer, so for those emails it never sees an injection in the middle or at the end.
+
+**Paraphrasing.** <!-- TODO: local LLM rewrite that keeps the meaning and the call to action; model, prompt, failed rewrites. -->
+
+**Translation.** <!-- TODO: NLLB-200 [@nllb] into Russian and Kyrgyz, phishing and legitimate emails; model size; handling of <URL>/<EMAIL> tokens; long emails. -->
+
+We check a random sample of 50 paraphrased and 50 translated emails by hand to confirm that they are still readable and still phishing. <!-- TODO: do the check and report how many failed. -->
+
+### D. Evaluation
+
+Phishing is the positive class. On clean data we report precision, recall, F1 and the false-positive rate (FPR), the share of legitimate emails flagged as phishing. For each attack we report recall on the attacked emails and the attack success rate (ASR): the share of phishing emails that the detector caught in their original form but labels legitimate after the attack. For translation we also report the FPR on the translated legitimate emails.
+
+Hyperparameters and the DistilBERT epoch are chosen on the validation set only; the test set is not used for any choice. The classical models and DistilBERT are evaluated on the full test set and on the LLM subset; comparisons that include the LLMs use the subset. The random forest and DistilBERT are trained with seeds 42, 43 and 44 and we report the mean; logistic regression is deterministic and has one run. We compute 95% confidence intervals with a bootstrap of 10,000 rounds: in each round we redraw the confusion-matrix counts of every run from a multinomial distribution and average the metric over the runs.
 
 ## V. Experiments and Results
 
