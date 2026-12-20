@@ -7,7 +7,7 @@ Part 4: 70/15/15 train/val/test split, plus a 1,000-email test subset for LLMs
         -> data/processed/{train,val,test,test_llm}.csv
 Columns: text, label (1 = phishing), source.
 
-Run:  .venv/bin/python prepare_data.py
+Run:  .venv/bin/python src/prepare_data.py
 """
 import csv
 import glob

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Downloads the raw email corpora into data/raw/ and checks them against data_checksums.sha256.
-# Usage: bash download_data.sh
+# Usage: bash scripts/download_data.sh
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."  # repo root
 mkdir -p data/raw/nazario data/raw/enron data/raw/kaggle
 
 # Nazario phishing corpus (CC BY 4.0). private-phishing4.mbox is left out on purpose.
@@ -20,4 +20,4 @@ curl -fL --retry 3 -o data/raw/kaggle/Phishing_Email.csv \
   https://huggingface.co/datasets/zefang-liu/phishing-email-dataset/resolve/34085a032c123ca237f314a01a67909cdea35e34/Phishing_Email.csv
 
 # The Nazario author can update the yearly files; a mismatch here means the data changed.
-shasum -a 256 -c data_checksums.sha256
+shasum -a 256 -c scripts/data_checksums.sha256

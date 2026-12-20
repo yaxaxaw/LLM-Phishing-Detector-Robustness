@@ -5,7 +5,7 @@ resampling test emails with replacement is the same as drawing new counts from
 a multinomial. Each bootstrap round redraws the counts of every seed and averages
 the metric over seeds; the CI is the 2.5th-97.5th percentile of that average.
 
-Run:  .venv/bin/python summarize_results.py
+Run:  .venv/bin/python src/summarize_results.py
 Writes results/summary.csv.
 """
 import json

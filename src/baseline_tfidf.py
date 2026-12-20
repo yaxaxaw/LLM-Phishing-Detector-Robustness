@@ -5,8 +5,8 @@ test.csv and test_llm.csv once.
   lr: regularisation strength C      -> results/tfidf_lr.json
   rf: features tried per split       -> results/tfidf_rf_seed<seed>.json
 
-Run:  .venv/bin/python baseline_tfidf.py                  # logistic regression
-      .venv/bin/python baseline_tfidf.py --model rf --seed 42
+Run:  .venv/bin/python src/baseline_tfidf.py                  # logistic regression
+      .venv/bin/python src/baseline_tfidf.py --model rf --seed 42
 """
 import argparse
 import json

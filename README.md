@@ -3,7 +3,7 @@
 Information Security mini research project (Project 2), group COMCEH-24.
 Team: Azimbai Zhoodarov, Emirkhan Kaldarbekov.
 
-We compare a classical baseline (TF-IDF + logistic regression), a fine-tuned DistilBERT and prompted LLMs on the same phishing email dataset, then measure how much paraphrasing, translation (Russian, Kyrgyz) and prompt injection reduce their recall. Details: [D1_Topic.md](D1_Topic.md), [D2_Proposal.md](D2_Proposal.md).
+We compare a classical baseline (TF-IDF + logistic regression), a fine-tuned DistilBERT and prompted LLMs on the same phishing email dataset, then measure how much paraphrasing, translation (Russian, Kyrgyz) and prompt injection reduce their recall. Details: [D1_Topic.md](deliverables/D1_Topic.md), [D2_Proposal.md](deliverables/D2_Proposal.md).
 
 ## Setup
 
@@ -12,8 +12,8 @@ Requires Python 3.12 and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
-bash download_data.sh          # ~245 MB into data/raw/, verified by SHA-256
-.venv/bin/python prepare_data.py
+bash scripts/download_data.sh  # ~245 MB into data/raw/, verified by SHA-256
+.venv/bin/python src/prepare_data.py
 ```
 
 ## Data
@@ -37,9 +37,10 @@ The data files are not stored in this repository; `download_data.sh` fetches the
 
 | Path | Contents |
 |---|---|
-| `download_data.sh`, `data_checksums.sha256` | download and verify raw data |
-| `prepare_data.py` | cleaning, de-duplication, balancing, train/val/test split |
-| `D1_Topic.md`, `D2_Proposal.md` | course deliverables |
-| `D3_notes_part1.md`, `D3_notes_part2.md` | literature review notes |
-| `D3_Literature_Review.md` | literature review source, with citation keys like `[@hasan]` |
-| `build_d3.py` → `D3_Literature_Review_final.md` | numbers citations in IEEE order and adds the reference list (`python3 build_d3.py`) |
+| `deliverables/` | course deliverables: D1 topic, D2 proposal, D3 literature review |
+| `notes/` | literature notes and the D3 source with citation keys like `[@hasan]` |
+| `src/` | all code: data prep, baselines, DistilBERT, metrics, results summary, `build_d3.py` |
+| `scripts/` | `download_data.sh` and `data_checksums.sha256` |
+| `results/` | per-run JSON results and `summary.csv` |
+
+Run every script from the repository root, e.g. `.venv/bin/python src/prepare_data.py`.

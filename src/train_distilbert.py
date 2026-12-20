@@ -4,8 +4,8 @@ Trains on train.csv, keeps the epoch with the best validation F1, then reports
 test.csv and test_llm.csv. Settings follow Tarapiah et al. [3]: 256 tokens,
 learning rate 2e-5, 3 epochs.
 
-Run:  .venv/bin/python train_distilbert.py --seed 42
-      .venv/bin/python train_distilbert.py --limit 500 --epochs 1   # quick check
+Run:  .venv/bin/python src/train_distilbert.py --seed 42
+      .venv/bin/python src/train_distilbert.py --limit 500 --epochs 1   # quick check
 Writes results/distilbert_seed<seed>.json and saves the best model to models/.
 """
 import argparse

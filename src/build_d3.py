@@ -1,16 +1,16 @@
-"""Turn D3_Literature_Review.md (citation keys like [@hasan]) into the submission file.
+"""Turn notes/D3_Literature_Review_source.md (citation keys like [@hasan]) into the submission file.
 
 Numbers the sources in order of first citation (IEEE style), replaces every key
 with its number, drops the drafting comments and appends the reference list.
-Writes D3_Literature_Review_final.md. Edit the source file, then rerun.
+Writes deliverables/D3_Literature_Review.md. Edit the source file, then rerun.
 
-Run:  python3 build_d3.py
+Run:  python3 src/build_d3.py
 """
 import re
 from pathlib import Path
 
-SRC = Path("D3_Literature_Review.md")
-OUT = Path("D3_Literature_Review_final.md")
+SRC = Path("notes/D3_Literature_Review_source.md")
+OUT = Path("deliverables/D3_Literature_Review.md")
 
 REFS = {
     "apwg": 'Anti-Phishing Working Group, "Phishing activity trends report, 4th quarter 2025," APWG, Feb. 2026. [Online]. Available: https://docs.apwg.org/reports/apwg_trends_report_q4_2025.pdf',
