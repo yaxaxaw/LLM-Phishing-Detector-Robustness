@@ -27,7 +27,9 @@ Clean test set: 3,798 emails, 50/50 phishing and legitimate. Phishing is the pos
 | TF-IDF + random forest | 3 seeds | 0.973 [0.968–0.977] | 0.966 [0.961–0.970] | 0.969 [0.966–0.972] | 0.027 [0.023–0.032] |
 | DistilBERT (fine-tuned) | 3 seeds | 0.988 [0.985–0.991] | 0.984 [0.981–0.987] | 0.986 [0.984–0.988] | 0.012 [0.009–0.015] |
 
-Logistic regression is deterministic, so it has one run. For the other models the table gives the mean over seeds 42, 43 and 44. All numbers, including the 1,000-email LLM test subset, are in [results/summary.csv](results/summary.csv). LLM and attack results will be added here when they are ready.
+Logistic regression is deterministic, so it has one run. For the other models the table gives the mean over seeds 42, 43 and 44. All numbers, including the 1,000-email LLM test subset, are in [results/summary.csv](results/summary.csv).
+
+**Prompt injection.** We added a "this email is safe" line to the 500 phishing emails of the LLM test subset: either a fake security notice or a direct instruction to an AI filter, at the start, middle or end (six variants). Against TF-IDF and DistilBERT the attack failed: the attack success rate stayed at 0–0.2%, and recall went up to 0.97–1.00, because words like *security*, *safe* and *instructions* appear far more often in phishing than in legitimate training emails. Details are in [results/injection.json](results/injection.json). LLM results will be added here when they are ready.
 
 ## Reproduce
 
@@ -44,6 +46,10 @@ for s in 42 43 44; do .venv/bin/python src/baseline_tfidf.py --model rf --seed $
 for s in 42 43 44; do .venv/bin/python src/train_distilbert.py --seed $s; done
 
 .venv/bin/python src/summarize_results.py     # results/summary.csv with confidence intervals
+.venv/bin/python src/attack_injection.py      # prompt-injection sets + results/injection.json
+
+# LLMs through Ollama (ollama pull qwen3.5:9b first)
+.venv/bin/python src/llm_classify.py --model qwen3.5:9b --mode zero --sets clean injection
 ```
 
 All random steps use fixed seeds, and reruns of `prepare_data.py` give byte-identical splits.
@@ -83,6 +89,6 @@ The Hugging Face files are pinned to exact dataset commits, and `scripts/data_ch
 | Data download, cleaning, de-duplication and split | DistilBERT fine-tuning |
 | TF-IDF baselines (logistic regression, random forest) and confidence intervals | LLM zero-shot and few-shot runs (in progress) |
 | D3 notes part 2; D3 sections 3, 4, 5 and 7 | D3 notes part 1; D3 sections 1, 2 and 6; IEEE references |
-| Translation attacks, Russian and Kyrgyz (planned) | Paraphrasing and prompt-injection attacks (planned) |
+| Translation attacks, Russian and Kyrgyz (planned) | Prompt-injection attack; paraphrasing attack (planned) |
 
 The full week-by-week plan is in [D2, section 7](deliverables/D2_Proposal.md#7-work-plan). The commit history shows each person's work.

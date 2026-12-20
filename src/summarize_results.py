@@ -54,7 +54,8 @@ def main():
     runs = defaultdict(list)
     for f in sorted(RESULTS.glob("*.json")):
         r = json.loads(f.read_text())
-        runs[r["model"]].append(r)
+        if "model" in r and all(s in r for s in SPLITS):  # skip attack and LLM files, they have other keys
+            runs[r["model"]].append(r)
 
     rng = np.random.default_rng(SEED)
     rows = []
