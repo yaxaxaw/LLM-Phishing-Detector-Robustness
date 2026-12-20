@@ -19,7 +19,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
 from baseline_tfidf import make_model
-from metrics import scores
+from metrics import attack_scores, scores
 from train_distilbert import DEVICE, predict
 
 DATA = Path("data/processed")
@@ -57,20 +57,10 @@ def attacked_sets(clean):
     return out
 
 
-def attack_scores(y, clean_pred, attacked_pred):
-    r = scores(y, attacked_pred)
-    caught = (y == 1) & (clean_pred == 1)
-    # attack success rate: phishing caught on the clean email but missed after injection
-    r["asr"] = float((attacked_pred[caught] == 0).mean())
-    return r
-
-
 def _selftest():
     assert inject("a\nb\nc\nd", "X", "middle") == "a\nb\nX\nc\nd"
     assert inject("one line here", "X", "middle") == "one X line here"
     assert inject("a\nb", "X", "start") == "X\na\nb" and inject("a\nb", "X", "end") == "a\nb\nX"
-    y, c = np.array([1, 1, 1, 0]), np.array([1, 1, 0, 0])
-    assert attack_scores(y, c, np.array([0, 1, 0, 0]))["asr"] == 0.5
 
 
 def main():

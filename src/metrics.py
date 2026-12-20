@@ -1,4 +1,5 @@
 """Metrics shared by every detector, so all results are computed the same way."""
+import numpy as np
 from sklearn.metrics import confusion_matrix
 
 
@@ -18,7 +19,18 @@ def scores(y_true, y_pred):
     }
 
 
+def attack_scores(y_true, clean_pred, attacked_pred):
+    """scores() on the attacked emails plus the attack success rate (asr):
+    the share of phishing caught on the clean email but missed after the attack."""
+    y, c, a = (np.asarray(v) for v in (y_true, clean_pred, attacked_pred))
+    r = scores(y, a)
+    caught = (y == 1) & (c == 1)
+    r["asr"] = float((a[caught] == 0).mean()) if caught.any() else 0.0
+    return r
+
+
 if __name__ == "__main__":
     s = scores([1, 1, 0, 0], [1, 0, 1, 0])
     assert (s["precision"], s["recall"], s["fpr"], s["accuracy"]) == (0.5, 0.5, 0.5, 0.5), s
+    assert attack_scores([1, 1, 1, 0], [1, 1, 0, 0], [0, 1, 0, 0])["asr"] == 0.5
     print("ok")
