@@ -1,8 +1,9 @@
 """Build the cleaned email dataset from the raw corpora in data/raw/.
 
-Part 2 of data preparation: read all sources, keep subject + body,
-remove label-leaking artefacts, drop duplicates.
-Output: data/interim/clean.csv with columns text, label (1 = phishing), source.
+Part 2: read all sources, keep subject + body, remove label-leaking
+artefacts, drop duplicates -> data/interim/clean.csv
+Part 3: downsample the larger class to a 50/50 balance -> data/interim/balanced.csv
+Columns: text, label (1 = phishing), source.
 
 Run:  .venv/bin/python prepare_data.py
 """
@@ -21,7 +22,9 @@ import pandas as pd
 
 RAW = Path("data/raw")
 OUT = Path("data/interim/clean.csv")
+OUT_BALANCED = Path("data/interim/balanced.csv")
 MIN_CHARS = 20  # shorter texts carry no usable content
+SEED = 42
 
 csv.field_size_limit(sys.maxsize)
 
@@ -209,6 +212,27 @@ def main():
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df[["text", "label", "source"]].to_csv(OUT, index=False)
     print("Saved", OUT)
+
+    bal = balance(df)
+    print("Balanced:", bal.groupby(["source", "label"]).size().to_dict(), "total", len(bal))
+    bal[["text", "label", "source"]].to_csv(OUT_BALANCED, index=False)
+    print("Saved", OUT_BALANCED)
+
+
+def balance(df):
+    """Keep every email of the smaller class; randomly downsample the larger one to the same size.
+
+    A uniform random sample keeps the Enron/Kaggle mix of the downsampled class
+    close to its original proportions.
+    """
+    counts = df["label"].value_counts()
+    small, n = counts.idxmin(), counts.min()
+    bal = pd.concat([
+        df[df["label"] == small],
+        df[df["label"] != small].sample(n=n, random_state=SEED),
+    ]).sample(frac=1, random_state=SEED)  # shuffle so the classes are not in two blocks
+    assert (bal["label"].value_counts() == n).all()
+    return bal
 
 
 if __name__ == "__main__":
