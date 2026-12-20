@@ -2,3 +2,4 @@ Mini Project Assignment.pdf
 .DS_Store
 data/
 .venv/
+__pycache__/
