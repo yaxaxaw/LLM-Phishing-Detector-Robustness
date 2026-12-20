@@ -40,7 +40,7 @@ Most published comparisons test each detector type on its own dataset and under 
 ## 5. Datasets and tools
 
 - **Phishing:** Nazario phishing corpus; phishing emails from public Kaggle phishing collections.
-- **Legitimate:** Enron email corpus (CMU release); legitimate emails from the same Kaggle collections.
+- **Legitimate:** legitimate ("ham") emails from the Enron-Spam corpus (Hugging Face copy, because the CMU Enron server was unreachable); legitimate emails from the same Kaggle collections.
 - Exact dataset versions and download scripts will be recorded in the repository.
 - **Tools:** Python, scikit-learn, Hugging Face Transformers and Datasets, PyTorch, Ollama, NLLB-200. Training runs on our laptops or Google Colab.
 

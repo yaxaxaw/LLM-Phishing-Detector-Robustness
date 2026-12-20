@@ -3,6 +3,8 @@
 Part 2: read all sources, keep subject + body, remove label-leaking
 artefacts, drop duplicates -> data/interim/clean.csv
 Part 3: downsample the larger class to a 50/50 balance -> data/interim/balanced.csv
+Part 4: 70/15/15 train/val/test split, plus a 1,000-email test subset for LLMs
+        -> data/processed/{train,val,test,test_llm}.csv
 Columns: text, label (1 = phishing), source.
 
 Run:  .venv/bin/python prepare_data.py
@@ -23,8 +25,10 @@ import pandas as pd
 RAW = Path("data/raw")
 OUT = Path("data/interim/clean.csv")
 OUT_BALANCED = Path("data/interim/balanced.csv")
+OUT_SPLITS = Path("data/processed")
 MIN_CHARS = 20  # shorter texts carry no usable content
 SEED = 42
+LLM_PER_CLASS = 500
 
 csv.field_size_limit(sys.maxsize)
 
@@ -217,6 +221,41 @@ def main():
     print("Balanced:", bal.groupby(["source", "label"]).size().to_dict(), "total", len(bal))
     bal[["text", "label", "source"]].to_csv(OUT_BALANCED, index=False)
     print("Saved", OUT_BALANCED)
+
+    splits = split(bal)
+    splits["test_llm"] = llm_subset(splits["test"])
+    OUT_SPLITS.mkdir(parents=True, exist_ok=True)
+    for name, part in splits.items():
+        part[["text", "label", "source"]].to_csv(OUT_SPLITS / f"{name}.csv", index=False)
+        print(f"{name:9} {len(part):6}  phishing {int(part['label'].sum()):5}  "
+              f"sources {part['source'].value_counts().to_dict()}")
+    print("Saved", OUT_SPLITS)
+
+
+def split(df):
+    """70/15/15 split, done separately inside every (label, source) group.
+
+    Cutting each group on its own keeps the class balance and the source mix
+    the same in train, validation and test.
+    """
+    parts = {"train": [], "val": [], "test": []}
+    for _, g in df.groupby(["label", "source"]):
+        g = g.sample(frac=1, random_state=SEED)
+        a, b = round(len(g) * 0.70), round(len(g) * 0.85)
+        parts["train"].append(g[:a])
+        parts["val"].append(g[a:b])
+        parts["test"].append(g[b:])
+    out = {k: pd.concat(v).sample(frac=1, random_state=SEED) for k, v in parts.items()}
+    # an email may only be in one split, otherwise test scores are inflated
+    seen = [set(p["text"]) for p in out.values()]
+    assert not (seen[0] & seen[1] or seen[0] & seen[2] or seen[1] & seen[2])
+    assert sum(len(p) for p in out.values()) == len(df)
+    return out
+
+
+def llm_subset(test, per_class=LLM_PER_CLASS):
+    """Fixed random part of the test set for the slow LLM runs (D2: 500 per class)."""
+    return test.groupby("label").sample(n=per_class, random_state=SEED).sample(frac=1, random_state=SEED)
 
 
 def balance(df):

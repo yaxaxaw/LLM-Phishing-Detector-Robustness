@@ -28,6 +28,8 @@ bash download_data.sh          # ~245 MB into data/raw/, verified by SHA-256
 
 - `data/interim/clean.csv`: 34,266 emails (12,664 phishing, 21,602 legitimate)
 - `data/interim/balanced.csv`: 25,328 emails, 50/50
+- `data/processed/train.csv` / `val.csv` / `test.csv`: 17,729 / 3,801 / 3,798 emails (70/15/15), split inside each label and source so every part keeps the 50/50 balance and the same source mix
+- `data/processed/test_llm.csv`: 1,000 test emails (500 per class) for the slower LLM runs
 
 The data files are not stored in this repository; `download_data.sh` fetches the exact versions.
 
@@ -36,5 +38,6 @@ The data files are not stored in this repository; `download_data.sh` fetches the
 | Path | Contents |
 |---|---|
 | `download_data.sh`, `data_checksums.sha256` | download and verify raw data |
-| `prepare_data.py` | cleaning, de-duplication, balancing |
+| `prepare_data.py` | cleaning, de-duplication, balancing, train/val/test split |
 | `D1_Topic.md`, `D2_Proposal.md` | course deliverables |
+| `D3_notes_part1.md` | literature review notes |
