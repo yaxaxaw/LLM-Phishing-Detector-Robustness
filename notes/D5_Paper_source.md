@@ -20,16 +20,26 @@ Target: 8-10 pages, IEEE two-column, ~6,500 words including tables. Final layout
 
 ## I. Introduction
 
-<!-- Owner: Azimbai. ~700 words.
-- Phishing is still the top attack vector [@apwg]; email filters are the first line of defence.
-- Shift from word-based classifiers to fine-tuned transformers and prompted LLMs [@hasan] [@tarapiah].
-- Problem: published results are on clean data; attackers paraphrase with LLMs, write in other languages,
-  and can now address the AI filter directly.
-- Research questions RQ1-RQ3 (from D2), with RQ3 = Kyrgyz vs Russian as our extension.
-- Contributions (3-4 bullets): same-data comparison of three detector families; label-leak cleaning;
-  three black-box attacks with ASR and CIs; low-resource language test; reproducible code.
-- Paper outline (one sentence).
--->
+Phishing remains one of the most common ways into an organisation. The Anti-Phishing Working Group counted about 3.8 million phishing attacks in 2025, and in the fourth quarter alone wire-transfer business email compromise attacks rose by 136% over the previous quarter [@apwg]. Many phishing emails carry no malicious attachment, and business email compromise often carries no link either, so the text of the email is frequently the only evidence a filter has.
+
+Detection from the email text has changed quickly. Classical classifiers on TF-IDF features and fine-tuned small transformers such as DistilBERT reach 98-99% accuracy on public corpora [@tarapiah], and recent studies report more than 90% accuracy for large language models (LLMs) that are simply prompted to judge an email [@hasan], [@kyaw]. LLMs read an email much as a person does, which makes them attractive as a filter that does not need to be retrained for every new campaign. The same ability to follow instructions, however, also makes them open to manipulation by the text they are asked to judge.
+
+Two problems make the published numbers hard to act on. First, almost every study uses its own mix of corpora, splits and class ratios, so results cannot be compared across papers [@kyaw]. Overlap between training and test data and temporal leakage are the most common validity problems in the field [@wilk]. Because the usual corpora were collected in different decades by different people, a model can also learn where an email came from rather than whether it is phishing. Second, the numbers come from clean data, while an attacker with access to an LLM can change a phishing email at almost no cost. They can paraphrase it so that it no longer resembles the training examples [@afane], translate it into another language, or add a sentence addressed to the AI filter rather than to the reader [@koide], [@abdelnabi]. In the work we found, only one study applies all three attacks, and only to commercial LLMs [@hasan]. No study compares classical models, fine-tuned transformers and prompted LLMs under the same attacks on the same data, which is the comparison an organisation needs before it replaces a classical filter with an LLM.
+
+This paper makes that comparison. We build one balanced, de-duplicated dataset from public phishing and legitimate email corpora and remove the artefacts that reveal the label. On it we evaluate four kinds of detectors: TF-IDF with logistic regression, TF-IDF with a random forest, a fine-tuned DistilBERT, and two open-weight LLMs run locally in zero-shot and few-shot settings. We then attack every detector with the same paraphrased, translated and prompt-injected emails. We ask three research questions:
+
+- **RQ1.** On the same balanced dataset, how do prompted LLMs, a fine-tuned small transformer and classical TF-IDF classifiers compare in precision, recall, F1 and false-positive rate?
+- **RQ2.** How much do paraphrased, translated and prompt-injected phishing emails reduce each detector's recall?
+- **RQ3.** Does translation into a low-resource language (Kyrgyz) hurt detection more than translation into a high-resource language (Russian), and do detectors start flagging translated legitimate emails as phishing?
+
+Our contributions are as follows:
+
+1. **A same-data comparison of three detector families.** We remove label leaks such as HTML markup, which appeared in 88% of the phishing emails from one corpus and in none of the legitimate ones. We report every result with 95% bootstrap confidence intervals, and every model that depends on a random seed is trained with three seeds. Our logistic regression and DistilBERT baselines reproduce the accuracy reported by Tarapiah et al. [@tarapiah] to within 0.3 percentage points.
+2. **One set of attacks run against every detector.** We create a single set of paraphrased, translated and prompt-injected emails, so that differences in recall come from the detector and not from the attack. A first finding is that prompt injection almost never fools the trained classifiers (attack success rate 0-0.2%): words such as *security* and *safe* are far more common in phishing than in legitimate training emails, so the injected line makes an email look more suspicious. <!-- TODO: add the LLM injection result and the paraphrasing headline when ready. -->
+3. **A test on a low-resource language.** In the studies we found, translation attacks use only widely spoken languages. We compare Kyrgyz with Russian and translate legitimate emails as well, so that a detector cannot score well by flagging every non-English email. <!-- TODO: headline number. -->
+4. **A reproducible pipeline.** Data versions are pinned and checked by SHA-256, all random steps are seeded, and one repository regenerates every table in the paper.
+
+The rest of the paper is organised as follows. Section II reviews related work, Section III defines the threat model and Section IV describes the data, detectors and attacks. Section V presents the results, Section VI discusses them together with the limitations, Section VII covers ethics and Section VIII concludes.
 
 ## II. Background and Related Work
 
