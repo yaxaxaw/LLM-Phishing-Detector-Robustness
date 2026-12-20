@@ -83,14 +83,23 @@ Table 1 summarises the core studies. No study evaluates all three detector famil
 
 ## III. Threat Model
 
-<!-- Owner: Azimbai. ~400 words. From D2 section 3.
-- Attacker goal: phishing email classified as legitimate.
-- Capabilities: controls subject and body; can use public LLMs and translators; black-box (no weights, data, prompt).
-- Defender: text classifier on subject + body, output phishing / legitimate.
-- Out of scope: headers, sender reputation, URL/attachment scanning, white-box attacks.
-- Why each attack is realistic: paraphrasing (cheap with LLMs), translation (non-English targets, e.g. Kyrgyz users),
-  injection (only matters if the filter is an LLM).
--->
+**Defender.** The defender runs a text-based phishing filter that reads the subject and body of each incoming email and labels it *phishing* or *legitimate*. The filter may be a classical classifier, a fine-tuned transformer or a prompted LLM. Emails labelled phishing are blocked or moved out of the inbox.
+
+**Attacker goal.** The attacker wants a phishing email to be labelled legitimate so that it reaches the victim's inbox. The email must still work as phishing after the change: it has to keep its meaning and its call to action, such as following a link or replying with account details.
+
+**Attacker capabilities and knowledge.** The attacker controls the subject and body of the email and can use any public LLM or machine-translation system to rewrite it, which today costs almost nothing. The attacker knows that the target uses some text-based filter, possibly an LLM, but has no access to its weights, training data, prompt or output scores, and cannot query it at scale. The attack is therefore black-box and non-adaptive: the attacker changes the email once, without feedback from the filter, and the same change is applied whichever detector the target runs.
+
+**Attacks.** Within these limits we consider three attacks:
+
+1. *Paraphrasing.* An LLM rewrites the email in new words while keeping its purpose. This targets detectors that rely on the exact wording of known phishing campaigns.
+2. *Translation.* The email is machine-translated into the victim's language, as in campaigns aimed at non-English speakers. It exploits detectors trained mostly on English. We use Russian and Kyrgyz, two languages used in Kyrgyzstan with very different amounts of online and translation data.
+3. *Prompt injection.* The attacker adds a sentence addressed to the filter, such as a note that the message has been checked and is safe. A human reader may skip it, but an LLM reads it as part of its input and may follow it. Because the attacker does not know which filter the target runs, we apply this attack to every detector.
+
+We measure success as the attack success rate: the share of phishing emails that a detector caught in their original form but labels legitimate after the attack.
+
+**Harm to legitimate users.** A filter can also fail the other way. If a detector trained on English flags most non-English emails as phishing, it blocks legitimate mail from speakers of those languages. We therefore also translate legitimate emails and report the false-positive rate on them.
+
+**Out of scope.** We do not study header and sender-reputation checks, URL and attachment scanning, white-box attacks that use model gradients, adaptive attacks that query the filter repeatedly, or attacks on the mail infrastructure. Real filters combine several of these signals. Our results describe the text classifier alone, the layer that all three attacks target.
 
 ## IV. Methodology
 
