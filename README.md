@@ -40,4 +40,6 @@ The data files are not stored in this repository; `download_data.sh` fetches the
 | `download_data.sh`, `data_checksums.sha256` | download and verify raw data |
 | `prepare_data.py` | cleaning, de-duplication, balancing, train/val/test split |
 | `D1_Topic.md`, `D2_Proposal.md` | course deliverables |
-| `D3_notes_part1.md` | literature review notes |
+| `D3_notes_part1.md`, `D3_notes_part2.md` | literature review notes |
+| `D3_Literature_Review.md` | literature review source, with citation keys like `[@hasan]` |
+| `build_d3.py` → `D3_Literature_Review_final.md` | numbers citations in IEEE order and adds the reference list (`python3 build_d3.py`) |
