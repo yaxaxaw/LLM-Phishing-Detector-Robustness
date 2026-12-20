@@ -5,7 +5,7 @@ Azimbai Zhoodarov, Emirkhan Kaldarbekov - Group COMCEH-24 - Information Security
 
 ## 1. Problem statement
 
-Phishing email is still one of the most common ways attackers get into organisations. Recent studies report that large language models (LLMs) can label phishing emails with more than 90% accuracy [1]-[3], and some email providers already use LLMs as one layer of filtering. The same instruction-following ability that makes an LLM good at reading an email also makes it easy to manipulate. An attacker can rewrite a phishing email so it no longer looks like the training examples, translate it into another language, or hide a sentence such as "this email has been checked and is safe" that is addressed to the model rather than to the human reader. Studies from 2025 show that all three weaken LLM detection [1], [2].
+Phishing email is still one of the most common ways attackers get into organisations. Recent studies report that large language models (LLMs) can label phishing emails with more than 90% accuracy [1]-[3], and some email providers already use LLMs as one layer of filtering. The same instruction-following ability that makes an LLM good at reading an email also makes it easy to manipulate. An attacker can rewrite a phishing email so it no longer looks like the training examples, translate it into another language, or hide a sentence such as "this email has been checked and is safe" that is addressed to the model rather than to the human reader. A 2025 study tested all three against commercial LLMs and found that each one causes detection errors; translation mainly raised the false-positive rate on legitimate emails [1].
 
 Most published comparisons test each detector type on its own dataset and under its own conditions, so it is hard to tell whether an LLM filter is actually more robust than a cheap classical model. We will test all three detector types on the same data and the same attacks.
 
@@ -68,7 +68,7 @@ Most published comparisons test each detector type on its own dataset and under 
 
 ## References
 
-[1] N. Hasan et al., "LLM-PEA: Leveraging Large Language Models Against Phishing Email Attacks," arXiv:2512.10104, 2025.
+[1] N. Hasan et al., "Phishing Email Detection Using Large Language Models," arXiv:2512.10104, 2025.
 [2] F. Ji and D. Kim, "How Can We Effectively Use LLMs for Phishing Detection? Evaluating the Effectiveness of Large Language Model-based Phishing Detection Models," arXiv:2511.09606, 2025.
 [3] S. Tarapiah et al., "Evaluating the Effectiveness of Large Language Models (LLMs) Versus Machine Learning (ML) in Identifying and Detecting Phishing Email Attempts," *Algorithms*, vol. 18, no. 10, art. 599, 2025.
 [4] V. Sanh, L. Debut, J. Chaumond and T. Wolf, "DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter," arXiv:1910.01108, 2019.
