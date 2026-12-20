@@ -84,7 +84,18 @@ Table 1 compares the core studies. The three detector columns show which familie
 No study fills all three detector columns. The closest, Afane et al. and Thapa et al., leave out fine-tuned transformers, and Tarapiah et al. leave out prompted LLMs. The attack columns are just as patchy: only Hasan et al. test all three attacks, and only against commercial LLMs. Classical models have been attacked with character edits and LLM rewriting, transformers only with word edits, and prompt injection has been tried only against LLMs. As a result, no row lets a reader compare how the three detector families respond to the same attack on the same data, which is the comparison an organisation needs when it decides whether to replace a classical filter with an LLM. The table also shows that the translation and injection results for email classifiers rest on a single study [@hasan], and that the larger injection studies concern websites or assistants rather than phishing classifiers.
 
 ## 7. Research gap and how our project addresses it
-<!-- Both. ~250 words. Map each gap to our RQ1-RQ3 and design choices (one dataset, three detector types, three attacks, Kyrgyz + Russian, legitimate emails translated, repeated runs and CIs). -->
+
+The review points to four gaps, and our project is designed to close each one.
+
+**1. No comparison of all three detector families on the same data.** Every study either leaves out a family or uses its own data (Section 2, Table 1). We train TF-IDF with logistic regression and a fine-tuned DistilBERT, and prompt two open LLMs zero-shot and few-shot, all on one balanced, de-duplicated dataset built from Nazario, Enron-Spam and a public Kaggle collection, and evaluate them on the same test emails (RQ1).
+
+**2. Realistic attacks have not been applied across families.** In the work we found, LLM paraphrasing has not been tested on a fine-tuned transformer, and prompt injection has not been tested on classical or transformer classifiers (Sections 3 and 5). We generate one set of paraphrased, translated and prompt-injected versions of the test phishing emails and run every detector on the same set, so that any difference in recall comes from the detector and not from the attack (RQ2). For injection we use a plain "this email is safe" line in several positions, closer to what an attacker would write than a bracketed command.
+
+**3. Translation has been studied only for widely spoken languages, on very few emails.** The only translation study used three widely spoken languages and nine phishing emails per language (Section 4). We translate into Russian and into Kyrgyz, a low-resource language, and translate legitimate emails as well as phishing, so that we can report both recall and the false-positive rate on hundreds of emails per language (RQ3).
+
+**4. Weak evaluation practice.** Published results rarely come with repeated runs or confidence intervals, and merged corpora can let a classifier learn the source of an email instead of its content (Section 2). We remove corpus artefacts before training (HTML markup, spam-filter tags, corpus owners' names, differences in text formatting), repeat every trained model with three random seeds and every LLM run three times, and report 95% bootstrap confidence intervals.
+
+We use open models run locally because the studies in Sections 2 and 5 found them weaker than commercial models on clean data and among the easiest to manipulate, and because they are the kind of model an organisation would run if it wants to keep its email on its own servers.
 
 ## References
 <!-- IEEE style, [1]-[11] core + background sources, in order of first citation. -->
