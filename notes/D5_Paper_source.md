@@ -43,14 +43,43 @@ The rest of the paper is organised as follows. Section II reviews related work, 
 
 ## II. Background and Related Work
 
-<!-- Owner: Azimbai. ~1,200 words. Condensed D3, sections 2-6.
-A. Detectors on clean data: classical [@tarapiah] [@thapa] [@kyaw], transformers [@tarapiah], LLMs [@hasan] [@thapa] [@ji].
-B. Data validity problems: corpus mixing, leakage [@wilk] [@kyaw].
-C. Attacks: LLM rewriting [@afane] [@hasan]; character/word perturbations [@kulal] [@chen];
-   translation [@hasan]; prompt injection [@koide] [@abdelnabi] [@hasan].
-D. Gap: no study compares all three families under the same attacks on the same data (D3 Table 1, shortened).
-Table 1: comparison of prior work (short version of D3 Table 1).
--->
+### A. Detectors on clean data
+
+Classical classifiers on TF-IDF features remain a strong baseline. Tarapiah et al. merged several public corpora, including Enron, Nazario and SpamAssassin, and reported 99.59% accuracy for a random forest and 98.46% for logistic regression on balanced data [@tarapiah]. Thapa et al. obtained 98.01% with a random forest on 83,446 emails [@thapa], and the studies collected by Kyaw et al. range from 94.6% for TF-IDF with logistic regression to 99.95% when header features are added [@kyaw]. Fine-tuned transformers reach similar accuracy: DistilBERT scored 98.35% in Tarapiah et al., and the transformers as a group made about half as many errors as the classical models [@tarapiah].
+
+Prompted LLMs need no training on the task, and their results depend strongly on the model. On a balanced set of 2,000 emails, GPT-4o reached 95% accuracy, Claude Sonnet 4 94% and Grok-3 88%. On a 90:10 imbalanced set the same models averaged a recall of 0.911 but a precision of only 0.676, so most of their errors were legitimate emails flagged as phishing [@hasan]. Open models run locally are weaker. On an Apple laptop, quantized Qwen 2.5 7B reached 49% accuracy and Qwen 2.5 32B 81%, and the LLMs took hours on a test set that a random forest classifies in a fraction of a second [@thapa]. Ji and Kim, working on phishing websites, found that a temperature of zero gave the best LLM results [@ji].
+
+### B. Validity of the evaluations
+
+These numbers cannot be ranked against each other, because almost every study uses its own corpora, splits and class ratios [@kyaw]. In 105 machine-learning studies, overlap between training and test data and temporal leakage from random splits were the most common validity problems [@wilk]. The same few corpora appear in most email studies, and they were collected in different decades by different people, so a classifier can learn the source of an email instead of its content. Repeated runs and confidence intervals are also rare: we found none in [@hasan] or [@afane]. Near-perfect accuracy on clean data therefore says little about which detector to deploy.
+
+### C. Attacks on text-based detectors
+
+**LLM rewriting.** Afane et al. asked GPT-4o to rewrite Nazario phishing emails without urgency words or deadlines [@afane]. Every detector lost accuracy. A TF-IDF SVM fell from 91.42% to 80.25% and Gmail's filter from 96.83% to 88.00%. Most LLM detectors lost less: GPT-4 fell only from 99.12% to 94.88% on another corpus, although Gemini fell from 96.00% to 86.62%. Hasan et al. found smaller effects against commercial LLMs: 4.2% of rewritten phishing emails evaded GPT-4o, 12.7% evaded Claude Sonnet 4 and none evaded Grok-3, but they tested only 189 emails that all models had already caught [@hasan]. Neither study includes a fine-tuned transformer.
+
+**Character and word edits.** These attacks do more damage but assume access to the model. With full access to model parameters, DeepWordBug character edits cut a logistic regression on Word2Vec features from 88.96% to 2.41% accuracy [@kulal], and TextFooler synonym swaps succeeded against a RoBERTa phishing detector in 44.44% of attempts [@chen]. A real attacker does not have the gradients of a company's mail filter, so we do not use this threat model.
+
+**Translation.** Only one study we found translates phishing emails. Hasan et al. translated 179 emails into each of Bangla, Chinese and Hindi, of which only 9 per language were phishing [@hasan]. Recall stayed between 88.9% and 100%, but the false-positive rate on legitimate mail rose sharply: from 2.4% in English to 24.1% for Claude Sonnet 4, and from 24.1% to 43.3% for Grok-3. All three languages are widely spoken and well covered by translation systems, and no classical or fine-tuned detector was tested. Kulal et al. translate non-English emails to English before classification [@kulal], which could undo such an attack, but they do not test it against translated phishing.
+
+**Prompt injection.** Because an LLM detector reads the email inside its prompt, text in the email can address the model directly. Fixed injection templates rarely worked against commercial LLMs on email: 1.1-2.9% of injected phishing emails evaded GPT-4o, Claude Sonnet 4 and Grok-3, and a single instruction-override line evaded Grok-3 in 12.3% of cases [@hasan]. Against LLMs that classify phishing web pages, hidden instructions succeeded far more often, with a harmless pretext as the most effective technique: 39.9% of attacks succeeded against GPT-5, 64.7% against Gemma 3 27B and 84.7% against Llama 4 Maverick [@koide]. The open models were among the most exposed, which matters for any organisation that runs its filter on a local model. In the LLMail-Inject challenge, attackers sent a single email to an LLM assistant; only 0.8% of 370,724 attempts beat the full set of defences, but on the resulting benchmark 58% of attacks still succeeded against GPT-4o [@abdelnabi]. We found no study that runs the same injection against classical or fine-tuned classifiers.
+
+### D. Research gap
+
+Table 1 summarises the core studies. No study evaluates all three detector families, and only one applies all three attacks, to commercial LLMs alone [@hasan]. Classical models have been attacked with rewriting and character edits, transformers only with word edits, and prompt injection only against LLMs. No row therefore shows how the three families respond to the same attack on the same data. The translation evidence for email rests on nine phishing emails per language in widely spoken languages, and none of it covers a low-resource language. Our study fills these gaps: one dataset, all three families, and the same paraphrased, translated (Russian and Kyrgyz) and prompt-injected emails for every detector.
+
+**Table 1.** Prior work on text-based phishing detection. C = classical ML, T = fine-tuned transformer, L = prompted LLM; ✓ = tested, - = not tested.
+
+| Study | Input | C | T | L | Rewriting | Translation | Injection |
+|---|---|---|---|---|---|---|---|
+| Hasan et al. [@hasan] | email | - | - | ✓ | ✓ | ✓ | ✓ |
+| Tarapiah et al. [@tarapiah] | email | ✓ | ✓ | - | - | - | - |
+| Afane et al. [@afane] | email | ✓ | - | ✓ | ✓ | - | - |
+| Thapa et al. [@thapa] | email | ✓ | - | ✓ | - | - | - |
+| Kulal et al. [@kulal] | email | ✓ | - | - | edits | - | - |
+| Chen et al. [@chen] | email | - | ✓ | - | edits | - | - |
+| Koide et al. [@koide] | website | - | - | ✓ | - | - | ✓ |
+| Abdelnabi et al. [@abdelnabi] | email assistant | - | - | ✓ | - | partly | ✓ |
+| **This work** | email | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
 
 ## III. Threat Model
 
