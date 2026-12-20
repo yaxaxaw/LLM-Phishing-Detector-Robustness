@@ -1,42 +1,56 @@
-"""Classical baseline: TF-IDF (word 1-2 grams) + logistic regression.
+"""Classical baselines on TF-IDF (word 1-2 grams): logistic regression or random forest.
 
-Trains on train.csv, picks the regularisation strength C on val.csv by F1,
-then reports test.csv and test_llm.csv once. Writes results/tfidf_lr.json.
+Trains on train.csv, picks one hyperparameter on val.csv by F1, then reports
+test.csv and test_llm.csv once.
+  lr: regularisation strength C      -> results/tfidf_lr.json
+  rf: features tried per split       -> results/tfidf_rf_seed<seed>.json
 
-Run:  .venv/bin/python baseline_tfidf.py
+Run:  .venv/bin/python baseline_tfidf.py                  # logistic regression
+      .venv/bin/python baseline_tfidf.py --model rf --seed 42
 """
+import argparse
 import json
 from pathlib import Path
 
 import pandas as pd
+from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 
 from metrics import scores
 
 DATA = Path("data/processed")
-OUT = Path("results/tfidf_lr.json")
-C_GRID = [0.1, 1, 10, 100]
+GRIDS = {"lr": [0.1, 1, 10, 100], "rf": ["sqrt", "log2"]}
+
+
+def make_model(kind, value, seed):
+    if kind == "lr":
+        # sklearn 1.10 renamed C to alpha = 1/C; we keep reporting C as in the literature
+        return LogisticRegression(alpha=1 / value, max_iter=2000)
+    return RandomForestClassifier(n_estimators=300, max_features=value, n_jobs=-1, random_state=seed)
 
 
 def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", choices=["lr", "rf"], default="lr")
+    ap.add_argument("--seed", type=int, default=42, help="only matters for rf; lr is deterministic")
+    args = ap.parse_args()
     train, val, test, test_llm = (pd.read_csv(DATA / f"{n}.csv") for n in ("train", "val", "test", "test_llm"))
 
     vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=50_000, sublinear_tf=True)
     X_train = vec.fit_transform(train["text"])  # fitted on train only, so val/test words stay unseen
 
     best = None
-    for c in C_GRID:
-        # sklearn 1.10 renamed C to alpha = 1/C; we keep reporting C as in the literature
-        model = LogisticRegression(alpha=1 / c, max_iter=2000).fit(X_train, train["label"])
+    for value in GRIDS[args.model]:
+        model = make_model(args.model, value, args.seed).fit(X_train, train["label"])
         f1 = scores(val["label"], model.predict(vec.transform(val["text"])))["f1"]
-        print(f"C={c:<5} val F1={f1:.4f}")
+        print(f"{args.model} {value!s:<5} val F1={f1:.4f}")
         if best is None or f1 > best[1]:
-            best = (c, f1, model)
-    c, _, model = best
-    print("Chosen C =", c)
+            best = (value, f1, model)
+    value, _, model = best
+    print("Chosen:", value)
 
-    results = {"model": "tfidf_lr", "C": c}
+    results = {"model": f"tfidf_{args.model}", "param": value, "seed": args.seed}
     for name, df in [("val", val), ("test", test), ("test_llm", test_llm)]:
         results[name] = scores(df["label"], model.predict(vec.transform(df["text"])))
         r = results[name]
@@ -51,17 +65,20 @@ def main():
     }
     print("Test accuracy by source:", {k: round(v, 4) for k, v in results["test_by_source"].items()})
 
-    # strongest words in each direction: a quick check for leftover label leaks
+    # strongest words: a quick check for leftover label leaks
     words = vec.get_feature_names_out()
-    order = model.coef_[0].argsort()
-    results["top_phishing_terms"] = [words[i] for i in order[::-1][:25]]
-    results["top_legit_terms"] = [words[i] for i in order[:25]]
-    print("Top phishing terms:", results["top_phishing_terms"])
-    print("Top legitimate terms:", results["top_legit_terms"])
+    if args.model == "lr":
+        order = model.coef_[0].argsort()
+        results["top_phishing_terms"] = [words[i] for i in order[::-1][:25]]
+        results["top_legit_terms"] = [words[i] for i in order[:25]]
+    else:  # forest importances have no direction
+        results["top_terms"] = [words[i] for i in model.feature_importances_.argsort()[::-1][:25]]
+    print({k: v for k, v in results.items() if k.startswith("top")})
 
-    OUT.parent.mkdir(exist_ok=True)
-    OUT.write_text(json.dumps(results, indent=2))
-    print("Saved", OUT)
+    out = Path("results/tfidf_lr.json" if args.model == "lr" else f"results/tfidf_rf_seed{args.seed}.json")
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(results, indent=2))
+    print("Saved", out)
 
 
 if __name__ == "__main__":
