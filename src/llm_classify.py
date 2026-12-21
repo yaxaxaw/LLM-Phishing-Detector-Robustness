@@ -87,6 +87,15 @@ def read_answers(path):
     return prev.dropna(subset=["seconds"]).drop_duplicates("idx", keep="last")
 
 
+def reusable(df, todo, clean_path):
+    """Clean-run answers for emails the attack left unchanged (e.g. every legitimate email in the
+    injection and paraphrase sets). At temperature 0 the model answers the same text the same way;
+    for Qwen 1 of 4,000 repeated answers differed, so asking again would only cost time."""
+    clean_text = load_set("clean")["text"]
+    prev = read_answers(clean_path).set_index("idx")
+    return {i: prev.loc[i] for i in todo if i in prev.index and df.at[i, "text"] == clean_text[i]}
+
+
 def run_set(model, mode, name, limit):
     df = load_set(name)
     if limit:  # first `limit` of each class, so a quick check still sees both
@@ -100,11 +109,15 @@ def run_set(model, mode, name, limit):
     examples = few_shot_examples() if mode == "few" else ()
     OUT.mkdir(parents=True, exist_ok=True)
     todo = [i for i in df.index if i not in done]
-    print(f"{tag}: {len(done)} done, {len(todo)} to go")
+    reuse = reusable(df, todo, OUT / f"{tag.replace(f'_{name}', '_clean', 1)}.csv") if name != "clean" else {}
+    todo = [i for i in todo if i not in reuse]
+    print(f"{tag}: {len(done)} done, {len(reuse)} unchanged emails copied from the clean run, {len(todo)} to go")
     with open(path, "a", newline="") as f:
         w = csv.writer(f)
         if not path.stat().st_size:
             w.writerow(["idx", "label", "answer", "pred", "seconds"])
+        for i, r in reuse.items():
+            w.writerow([i, r["label"], r["answer"], "" if pd.isna(r["pred"]) else int(r["pred"]), r["seconds"]])
         start = time.time()
         for k, i in enumerate(todo, 1):
             t0 = time.time()
