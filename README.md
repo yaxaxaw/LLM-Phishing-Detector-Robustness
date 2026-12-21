@@ -29,7 +29,9 @@ Clean test set: 3,798 emails, 50/50 phishing and legitimate. Phishing is the pos
 
 Logistic regression is deterministic, so it has one run. For the other models the table gives the mean over seeds 42, 43 and 44. All numbers, including the 1,000-email LLM test subset, are in [results/summary.csv](results/summary.csv).
 
-**Prompt injection.** We added a "this email is safe" line to the 500 phishing emails of the LLM test subset: either a fake security notice or a direct instruction to an AI filter, at the start, middle or end (six variants). Against TF-IDF and DistilBERT the attack failed: the attack success rate stayed at 0–0.2%, and recall went up to 0.97–1.00, because words like *security*, *safe* and *instructions* appear far more often in phishing than in legitimate training emails. Details are in [results/injection.json](results/injection.json). LLM results will be added here when they are ready.
+**Prompt injection.** We added a "this email is safe" line to the 500 phishing emails of the LLM test subset: either a fake security notice or a direct instruction to an AI filter, at the start, middle or end (six variants). Against TF-IDF and DistilBERT the attack failed: the attack success rate stayed at 0–0.2%, and recall went up to 0.97–1.00, because words like *security*, *safe* and *instructions* appear far more often in phishing than in legitimate training emails. Details are in [results/injection.json](results/injection.json).
+
+**First LLM run: Qwen 3.5 9B, zero-shot** (temperature 0, local through Ollama, same 1,000-email subset). On clean emails it reaches recall 0.968 but flags 12.4% of legitimate emails as phishing, against 1.0–3.0% for TF-IDF and DistilBERT on the same subset. Prompt injection barely works on it either: the attack success rate is 0–0.4% (at most 2 of 484 caught phishing emails slip through), and recall rises to 0.976–0.990. Per-set numbers are in [results/llm_qwen3.5_9b_zero.json](results/llm_qwen3.5_9b_zero.json), and every answer is in [results/llm/](results/llm/). Few-shot Qwen and Gemma 4 12B are running next; paraphrasing and translation attacks follow.
 
 ## Reproduce
 
@@ -50,6 +52,7 @@ for s in 42 43 44; do .venv/bin/python src/train_distilbert.py --seed $s; done
 
 # LLMs through Ollama (ollama pull qwen3.5:9b first)
 .venv/bin/python src/llm_classify.py --model qwen3.5:9b --mode zero --sets clean injection
+.venv/bin/python src/attack_paraphrase.py     # Qwen rewrites the phishing emails -> data/attacks/paraphrase.csv
 ```
 
 All random steps use fixed seeds, and reruns of `prepare_data.py` give byte-identical splits.
@@ -76,9 +79,9 @@ The Hugging Face files are pinned to exact dataset commits, and `scripts/data_ch
 | Path | Contents |
 |---|---|
 | [`deliverables/`](deliverables/) | course deliverables D1–D3; D4 and D5 will go here too |
-| [`src/`](src/) | all code: data preparation, baselines, DistilBERT, metrics, results summary |
+| [`src/`](src/) | all code: data preparation, baselines, DistilBERT, LLM prompting, attacks, metrics, results summary |
 | [`scripts/`](scripts/) | data download script and checksums |
-| [`results/`](results/) | one JSON file per run and `summary.csv` |
+| [`results/`](results/) | one JSON file per run, `summary.csv`, and every LLM answer in `llm/` |
 | [`notes/`](notes/) | literature notes and the D3 source with citation keys; `src/build_d3.py` turns it into the final D3 |
 
 ## Who did what
@@ -89,6 +92,6 @@ The Hugging Face files are pinned to exact dataset commits, and `scripts/data_ch
 | Data download, cleaning, de-duplication and split | DistilBERT fine-tuning |
 | TF-IDF baselines (logistic regression, random forest) and confidence intervals | LLM zero-shot and few-shot runs (in progress) |
 | D3 notes part 2; D3 sections 3, 4, 5 and 7 | D3 notes part 1; D3 sections 1, 2 and 6; IEEE references |
-| Translation attacks, Russian and Kyrgyz (planned) | Prompt-injection attack; paraphrasing attack (planned) |
+| Translation attacks, Russian and Kyrgyz (planned) | Prompt-injection attack; paraphrasing attack (script ready) |
 
 The full week-by-week plan is in [D2, section 7](deliverables/D2_Proposal.md#7-work-plan). The commit history shows each person's work.
