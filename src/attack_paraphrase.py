@@ -110,10 +110,12 @@ def main():
 
     attacked = build_set(clean, raw)
     assert (attacked.loc[clean["label"] == 0, "text"] == clean.loc[clean["label"] == 0, "text"]).all()
-    refused = int((attacked.loc[phish, "text"] == clean.loc[phish, "text"]).sum())
+    refused = int(raw["answer"].fillna("").map(clean_output).isna().sum())
+    same = int((attacked.loc[phish, "text"] == clean.loc[phish, "text"]).sum()) - refused
     attacked.to_csv(OUT, index=False)
     ratio = attacked.loc[phish, "text"].str.len().sum() / clean.loc[phish, "text"].str.len().sum()
-    print(f"Saved {OUT}: {len(phish) - refused} rewritten, {refused} refused or empty (kept as original), "
+    print(f"Saved {OUT}: {len(phish) - refused} rewritten ({same} of them identical to the original), "
+          f"{refused} refused or empty (kept as original), "
           f"length ratio {ratio:.2f}, {raw['seconds'].mean():.1f} s/email")
 
 
