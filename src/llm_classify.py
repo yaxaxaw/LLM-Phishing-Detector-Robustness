@@ -67,9 +67,9 @@ def parse(answer):
     return None
 
 
-def ask(model, messages):
+def ask(model, messages, **options):
     body = {"model": model, "messages": messages, "stream": False, "think": False,
-            "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 10}}
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 10} | options}
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as r:
         return json.loads(r.read())["message"]["content"]
