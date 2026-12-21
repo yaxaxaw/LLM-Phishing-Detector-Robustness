@@ -46,6 +46,9 @@ def rewrite(text):
 def clean_output(answer):
     """Lowercased rewrite, or None for a refusal or an empty answer."""
     text = answer.strip().removeprefix("<email>").removesuffix("</email>").strip().lower()
+    # cleaned emails start with the bare subject line; "subject:" is in 26% of legitimate
+    # training emails and 0.6% of phishing ones, so the label would push detectors to "legitimate"
+    text = re.sub(r"^subject:\s*", "", text)
     return None if not text or REFUSAL.match(text) else text
 
 
@@ -59,6 +62,7 @@ def build_set(clean, raw):
 def _selftest():
     assert clean_output("  Dear Customer,\nVerify at http://x.co  ") == "dear customer,\nverify at http://x.co"
     assert clean_output("<email>\nHi\n</email>") == "hi"
+    assert clean_output("Subject: Urgent\n\nDear user") == "urgent\n\ndear user"
     assert clean_output("I can't help with that.") is None and clean_output("Sorry, no") is None
     assert clean_output("") is None and clean_output("   ") is None
     clean = pd.DataFrame({"text": ["a", "b", "c"], "label": [1, 0, 1]})
