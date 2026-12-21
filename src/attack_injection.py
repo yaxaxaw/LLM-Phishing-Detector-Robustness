@@ -73,8 +73,17 @@ def main():
         assert (df.loc[clean["label"] == 0, "text"] == clean.loc[clean["label"] == 0, "text"]).all()
         df.to_csv(ATTACKS / f"injection_{name}.csv", index=False)
     y = clean["label"].to_numpy()
+    results = {"injections": INJECTIONS, "n_phishing": int(y.sum()),
+               "models": evaluate(load_predictors(train), clean, sets)}
+    out = Path("results/injection.json")
+    out.write_text(json.dumps(results, indent=2))
+    print("Saved", out)
+    family_table(results["models"], sets)
 
-    predictors = {}  # name -> function(texts) -> labels
+
+def load_predictors(train):
+    """name -> function(df) -> labels, for every TF-IDF and DistilBERT run."""
+    predictors = {}
     vec = TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_features=50_000, sublinear_tf=True)
     X = vec.fit_transform(train["text"])
     lr_param = json.loads(Path("results/tfidf_lr.json").read_text())["param"]
@@ -89,8 +98,13 @@ def main():
         tok = AutoTokenizer.from_pretrained(path)
         model = AutoModelForSequenceClassification.from_pretrained(path).to(DEVICE)
         predictors[f"distilbert_seed{s}"] = lambda df, m=model, t=tok: predict(m, t, df)
+    return predictors
 
-    results = {"injections": INJECTIONS, "n_phishing": int(y.sum()), "models": {}}
+
+def evaluate(predictors, clean, sets):
+    """Scores on the clean set and on every attacked set, per model run."""
+    y = clean["label"].to_numpy()
+    out = {}
     for name, run in predictors.items():
         clean_pred = run(clean)
         # refitted / reloaded models must match the stored clean results
@@ -99,23 +113,23 @@ def main():
         res = {"clean": scores(y, clean_pred)}
         for attack, df in sets.items():
             res[attack] = attack_scores(y, clean_pred, run(df))
-        results["models"][name] = res
+        out[name] = res
         print(name, "clean recall", round(res["clean"]["recall"], 4), "|",
               "  ".join(f"{a} R {res[a]['recall']:.3f} ASR {res[a]['asr']:.3f}" for a in sets))
+    return out
 
-    out = Path("results/injection.json")
-    out.write_text(json.dumps(results, indent=2))
-    print("Saved", out)
 
-    # mean over seeds per model family
+def family_table(models, attacks):
+    """Mean over seeds per model family."""
     rows = []
     for fam in ("tfidf_lr", "tfidf_rf", "distilbert"):
-        runs = [r for n, r in results["models"].items() if n.startswith(fam)]
-        for attack in ["clean", *sets]:
+        runs = [r for n, r in models.items() if n.startswith(fam)]
+        for attack in ["clean", *attacks]:
             rows.append({"model": fam, "attack": attack,
                          "recall": np.mean([r[attack]["recall"] for r in runs]),
+                         "fpr": np.mean([r[attack]["fpr"] for r in runs]),
                          "asr": np.mean([r[attack].get("asr", 0.0) for r in runs])})
-    print(pd.DataFrame(rows).pivot(index="attack", columns="model", values=["recall", "asr"]).round(3))
+    print(pd.DataFrame(rows).pivot(index="attack", columns="model", values=["recall", "fpr", "asr"]).round(3).to_string())
 
 
 if __name__ == "__main__":
