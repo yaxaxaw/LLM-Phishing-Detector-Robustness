@@ -4,3 +4,5 @@ data/
 .venv/
 __pycache__/
 models/
+# quick checks of the LLM script (--limit), not results
+results/llm/*_limit*.csv

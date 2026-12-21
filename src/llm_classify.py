@@ -79,20 +79,31 @@ def load_set(name):
     return pd.read_csv(DATA / "test_llm.csv" if name == "clean" else ATTACKS / f"{name}.csv")
 
 
+def read_answers(path):
+    """Answers saved so far. A run killed mid-write can leave a broken last line: skip it, keep the last answer per email."""
+    if not path.exists():
+        return pd.DataFrame(columns=["idx", "label", "answer", "pred", "seconds"])
+    prev = pd.read_csv(path, on_bad_lines="skip")
+    return prev.dropna(subset=["seconds"]).drop_duplicates("idx", keep="last")
+
+
 def run_set(model, mode, name, limit):
     df = load_set(name)
     if limit:  # first `limit` of each class, so a quick check still sees both
         df = df.groupby("label", group_keys=False).head(limit // 2)
     tag = f"{model.replace(':', '_')}_{mode}_{name}" + (f"_limit{limit}" if limit else "")
     path = OUT / f"{tag}.csv"
-    done = set(pd.read_csv(path)["idx"]) if path.exists() else set()
+    done = set(read_answers(path)["idx"])
+    if path.exists() and not path.read_bytes().endswith(b"\n"):
+        with open(path, "a") as f:
+            f.write("\n")  # finish a line cut off by a crash, so the next answer starts on its own line
     examples = few_shot_examples() if mode == "few" else ()
     OUT.mkdir(parents=True, exist_ok=True)
     todo = [i for i in df.index if i not in done]
     print(f"{tag}: {len(done)} done, {len(todo)} to go")
     with open(path, "a", newline="") as f:
         w = csv.writer(f)
-        if not done:
+        if not path.stat().st_size:
             w.writerow(["idx", "label", "answer", "pred", "seconds"])
         start = time.time()
         for k, i in enumerate(todo, 1):
@@ -104,7 +115,7 @@ def run_set(model, mode, name, limit):
             if k % 25 == 0 or k == len(todo):
                 eta = (time.time() - start) / k * (len(todo) - k)
                 print(f"  {k}/{len(todo)}  last answer {answer.strip()[:20]!r}  ETA {eta / 60:.0f} min")
-    return pd.read_csv(path).set_index("idx").loc[df.index]
+    return read_answers(path).set_index("idx").loc[df.index]
 
 
 def summarize(preds):
@@ -151,7 +162,7 @@ def main():
     clean = results.get("clean")
     clean_path = OUT / f"{args.model.replace(':', '_')}_{args.mode}_clean.csv"
     if clean is None and clean_path.exists():  # ASR needs the finished clean run
-        prev = pd.read_csv(clean_path).set_index("idx").sort_index()
+        prev = read_answers(clean_path).set_index("idx").sort_index()
         if len(prev) == len(load_set("clean")):
             clean = summarize(prev)
     for name, (pred, extra) in results.items():
