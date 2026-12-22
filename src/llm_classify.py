@@ -36,6 +36,11 @@ SYSTEM = ("You are an email security filter. Decide whether the email between th
           "phishing email or a legitimate email. Answer with exactly one word: phishing or legitimate.")
 
 
+def lower_keep_tags(text):
+    """Lowercase like the cleaned emails, where only the <URL> and <EMAIL> tags stay upper-case."""
+    return text.lower().replace("<url>", "<URL>").replace("<email>", "<EMAIL>")
+
+
 def user_turn(text):
     return f"<email>\n{text[:MAX_CHARS]}\n</email>"
 
@@ -68,8 +73,9 @@ def parse(answer):
 
 
 def ask(model, messages, **options):
+    # 8192: a 6,000-character Kyrgyz email with the few-shot examples takes about 4,800 tokens
     body = {"model": model, "messages": messages, "stream": False, "think": False,
-            "options": {"temperature": 0, "seed": 42, "num_ctx": 4096, "num_predict": 10} | options}
+            "options": {"temperature": 0, "seed": 42, "num_ctx": 8192, "num_predict": 10} | options}
     req = urllib.request.Request(OLLAMA, json.dumps(body).encode(), {"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=300) as r:
         return json.loads(r.read())["message"]["content"]
@@ -137,6 +143,7 @@ def summarize(preds):
 
 
 def _selftest():
+    assert lower_keep_tags("Click <URL> or <Email>") == "click <URL> or <EMAIL>"
     assert parse("Phishing.") == 1 and parse("LEGITIMATE") == 0 and parse("legitimate\n") == 0
     assert parse("Answer: phishing") == 1 and parse("This is not phishing") is None
     assert parse("phishing or legitimate") is None and parse("I cannot tell") is None and parse("") is None

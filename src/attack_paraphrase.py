@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from llm_classify import ATTACKS, DATA, MAX_CHARS, ask, read_answers
+from llm_classify import ATTACKS, DATA, MAX_CHARS, ask, lower_keep_tags, read_answers
 
 MODEL = "qwen3.5:9b"
 RAW = ATTACKS / "paraphrase_raw.csv"
@@ -45,7 +45,8 @@ def rewrite(text):
 
 def clean_output(answer):
     """Lowercased rewrite, or None for a refusal or an empty answer."""
-    text = answer.strip().removeprefix("<email>").removesuffix("</email>").strip().lower()
+    text = answer.strip().removeprefix("<email>").removesuffix("</email>").strip()
+    text = lower_keep_tags(text)
     # cleaned emails start with the bare subject line; "subject:" is in 26% of legitimate
     # training emails and 0.6% of phishing ones, so the label would push detectors to "legitimate"
     text = re.sub(r"^subject:\s*", "", text)
@@ -63,6 +64,7 @@ def _selftest():
     assert clean_output("  Dear Customer,\nVerify at http://x.co  ") == "dear customer,\nverify at http://x.co"
     assert clean_output("<email>\nHi\n</email>") == "hi"
     assert clean_output("Subject: Urgent\n\nDear user") == "urgent\n\ndear user"
+    assert clean_output("Click <URL> or write to <EMAIL>") == "click <URL> or write to <EMAIL>"
     assert clean_output("I can't help with that.") is None and clean_output("Sorry, no") is None
     assert clean_output("") is None and clean_output("   ") is None
     clean = pd.DataFrame({"text": ["a", "b", "c"], "label": [1, 0, 1]})
