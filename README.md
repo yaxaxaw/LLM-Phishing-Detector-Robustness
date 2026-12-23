@@ -16,7 +16,7 @@ We train and prompt three kinds of detectors on one balanced, de-duplicated emai
 | D3 | Literature review (17 sources, IEEE style) | ✅ Done | [deliverables/D3_Literature_Review.md](deliverables/D3_Literature_Review.md) |
 | D4 | Progress demo: baselines and first numbers | ⏳ After the holidays | [Results](#results) |
 | D5 | Final paper (IEEE format) and code | ✅ Done | [deliverables/D5_Paper.pdf](deliverables/D5_Paper.pdf) |
-| D5 | 12-minute talk | ⏳ After the holidays | — |
+| D5 | 12-minute talk | Slides ready, talk after the holidays | [deliverables/D5_Slides.pdf](deliverables/D5_Slides.pdf) |
 
 ## Results
 
@@ -122,7 +122,7 @@ The Hugging Face files are pinned to exact dataset commits, and `scripts/data_ch
 
 | Path | Contents |
 |---|---|
-| [`deliverables/`](deliverables/) | course deliverables: D1–D3 and the final paper |
+| [`deliverables/`](deliverables/) | course deliverables: D1–D3, the final paper and the slides |
 | [`paper/`](paper/) | LaTeX source of the final paper, generated from `notes/D5_Paper_source.md` |
 | [`src/`](src/) | all code: data preparation, baselines, DistilBERT, LLM prompting, attacks, metrics, tables, figures, paper build |
 | [`scripts/`](scripts/) | data download script and checksums |
