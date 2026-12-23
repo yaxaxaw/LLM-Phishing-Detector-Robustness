@@ -24,8 +24,8 @@ Clean test set: 3,798 emails, 50/50 phishing and legitimate. Phishing is the pos
 | Detector | Runs | Precision | Recall | F1 | False-positive rate |
 |---|---|---|---|---|---|
 | TF-IDF + logistic regression | 1 | 0.981 [0.975–0.987] | 0.987 [0.982–0.992] | 0.984 [0.980–0.988] | 0.019 [0.013–0.025] |
-| TF-IDF + random forest | 3 seeds | 0.973 [0.968–0.977] | 0.966 [0.961–0.970] | 0.969 [0.966–0.972] | 0.027 [0.023–0.032] |
-| DistilBERT (fine-tuned) | 3 seeds | 0.988 [0.985–0.991] | 0.984 [0.981–0.987] | 0.986 [0.984–0.988] | 0.012 [0.009–0.015] |
+| TF-IDF + random forest | 3 seeds | 0.973 [0.966–0.979] | 0.966 [0.958–0.973] | 0.969 [0.964–0.974] | 0.027 [0.021–0.034] |
+| DistilBERT (fine-tuned) | 3 seeds | 0.988 [0.984–0.992] | 0.984 [0.979–0.988] | 0.986 [0.983–0.989] | 0.012 [0.008–0.016] |
 
 Logistic regression is deterministic, so it has one run. For the other models the table gives the mean over seeds 42, 43 and 44. All numbers, including the 1,000-email LLM test subset, are in [results/summary.csv](results/summary.csv).
 
@@ -54,12 +54,23 @@ bash scripts/download_data.sh                 # ~245 MB into data/raw/, verified
 for s in 42 43 44; do .venv/bin/python src/baseline_tfidf.py --model rf --seed $s; done
 for s in 42 43 44; do .venv/bin/python src/train_distilbert.py --seed $s; done
 
-.venv/bin/python src/summarize_results.py     # results/summary.csv with confidence intervals
 .venv/bin/python src/attack_injection.py      # prompt-injection sets + results/injection.json
 
-# LLMs through Ollama (ollama pull qwen3.5:9b first)
-.venv/bin/python src/llm_classify.py --model qwen3.5:9b --mode zero --sets clean injection
+# Attacked sets (ollama pull qwen3.5:9b and gemma4:12b first; NLLB-200 files go to models/nllb-1.3B, see the script)
 .venv/bin/python src/attack_paraphrase.py     # Qwen rewrites the phishing emails -> data/attacks/paraphrase.csv
+.venv/bin/python src/attack_translate.py      # NLLB-200, Russian and Kyrgyz -> data/attacks/translation_*.csv
+.venv/bin/python src/eval_classifiers.py --sets paraphrase translation_ru translation_ky
+
+# LLMs through Ollama; translations on 200 emails to limit the run time
+for m in qwen3.5:9b gemma4:12b; do for k in zero few; do
+  .venv/bin/python src/llm_classify.py --model $m --mode $k --sets clean injection paraphrase
+  .venv/bin/python src/llm_classify.py --model $m --mode $k --sets translation_ru translation_ky --limit 200
+done; done
+
+# Tables with confidence intervals, and figures
+.venv/bin/python src/save_predictions.py      # classifier labels per email
+.venv/bin/python src/summarize_results.py     # results/summary.csv, attacks.csv, tables.md
+.venv/bin/python src/make_figures.py          # results/figures/
 ```
 
 All random steps use fixed seeds, and reruns of `prepare_data.py` give byte-identical splits.
