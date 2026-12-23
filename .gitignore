@@ -6,3 +6,5 @@ __pycache__/
 models/
 # quick checks of the LLM script (--limit), not results
 results/llm/*_limit*.csv
+# the translation runs on 200 emails are results
+!results/llm/*_translation_*_limit200.csv
