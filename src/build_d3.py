@@ -24,12 +24,15 @@ REFS = {
     "kyaw": 'P. H. Kyaw, J. Gutierrez, and A. Ghobakhlou, "A systematic review of deep learning techniques for phishing email detection," *Electronics*, vol. 13, no. 19, Art. no. 3823, 2024, doi: 10.3390/electronics13193823.',
     "tarapiah": 'S. Tarapiah, L. Abbas, O. Mardawi, S. Atalla, Y. Himeur, and W. Mansoor, "Evaluating the effectiveness of large language models (LLMs) versus machine learning (ML) in identifying and detecting phishing email attempts," *Algorithms*, vol. 18, no. 10, Art. no. 599, 2025, doi: 10.3390/a18100599.',
     "thapa": 'J. Thapa, G. Chahal, S. V. Gabreanu, and Y. Otoum, "Phishing detection in the Gen-AI era: Quantized LLMs vs classical models," arXiv:2507.07406, 2025.',
-    "afane": 'K. Afane, W. Wei, Y. Mao, J. Farooq, and J. Chen, "Next-generation phishing: How LLM agents empower cyber attackers," arXiv:2411.13874, 2024.',
+    "afane": 'K. Afane, W. Wei, Y. Mao, J. Farooq, and J. Chen, "Next-generation phishing: How LLM agents empower cyber attackers," in *Proc. IEEE Int. Conf. Big Data (BigData)*, 2024, pp. 2558-2567, doi: 10.1109/BigData62323.2024.10825018.',
     "ji": 'F. Ji and D. Kim, "How can we effectively use LLMs for phishing detection?: Evaluating the effectiveness of large language model-based phishing detection models," arXiv:2511.09606, 2025.',
     "kulal": 'D. H. Kulal, C. P. Arannonu, A. Anwar, N. Rastogi, and Q. Niyaz, "Robust ML-based detection of conventional, LLM-generated, and adversarial phishing emails using advanced text preprocessing," arXiv:2510.11915, 2025.',
     "chen": 'F. Chen, T. Wu, V. Nguyen, S. Wang, A. Abuadbba, and C. Rudolph, "PEEK: Phishing evolution framework for phishing generation and evolving pattern analysis using large language models," arXiv:2411.11389, 2024.',
     "koide": 'T. Koide, H. Nakano, and D. Chiba, "Clouding the mirror: Stealthy prompt injection attacks targeting LLM-based phishing detection," arXiv:2602.05484, 2026 (accepted at RAID 2026).',
     "abdelnabi": 'S. Abdelnabi et al., "LLMail-Inject: A dataset from a realistic adaptive prompt injection challenge," arXiv:2506.09956, 2025 (accepted at Findings of EMNLP 2026).',
+    # cited only in the final paper (src/build_paper.py)
+    "sanh": 'V. Sanh, L. Debut, J. Chaumond, and T. Wolf, "DistilBERT, a distilled version of BERT: Smaller, faster, cheaper and lighter," arXiv:1910.01108, 2019.',
+    "nllb": 'NLLB Team, "Scaling neural machine translation to 200 languages," *Nature*, vol. 630, pp. 841-846, 2024, doi: 10.1038/s41586-024-07335-x.',
 }
 KEY = re.compile(r"\[@([a-z]+)\]")
 

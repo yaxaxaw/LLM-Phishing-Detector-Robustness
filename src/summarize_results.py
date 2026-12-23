@@ -118,6 +118,13 @@ def main():
         return {"model": d, "set": name, "emails": len(emails[on]), "runs": len(labels[d, name])} \
             | summarize(ys[on], take(name), ws[on], clean)
 
+    def gap(title, m, a, b, on="all"):
+        """Table row: metric m for (detector, set) a minus b, in percentage points, on the same resampled emails."""
+        value = lambda d, name, w: metrics(ys[on], [run[emails[on]].to_numpy() for run in labels[d, name]], w)[m]
+        one = np.ones((1, len(ys[on])))
+        lo, hi = np.percentile(value(*a, ws[on]) - value(*b, ws[on]), [2.5, 97.5])
+        return [title, f"{100 * (value(*a, one) - value(*b, one))[0]:+.1f} [{100 * lo:.1f}, {100 * hi:.1f}]"]
+
     clean = {(d, "test"): result(d, "test", "test") for d in CLASSIFIERS} | {(d, "test_llm"): result(d, "clean") for d in NAMES}
     rows = [{"model": d, "split": s, "runs": r["runs"]} | {m + e: r[m + e] for m in METRICS for e in ("", "_lo", "_hi")}
             for (d, s), r in clean.items()]
@@ -153,6 +160,17 @@ def main():
     out.append(table("Translation: classifiers on all 1,000 emails, FPR in %", ["Detector", "English", "Russian", "Kyrgyz"],
                      [[NAMES[d], cell(clean[d, "test_llm"], "fpr", True)] + [cell(att[d, n, "all"], "fpr", True) for n in langs]
                       for d in CLASSIFIERS]))
+    gaps = [gap("F1, full test set: DistilBERT minus TF-IDF LR", "f1", ("distilbert", "test"), ("tfidf_lr", "test"), "test")]
+    for llm in ("qwen3.5_9b", "gemma4_12b"):
+        for m in ("recall", "fpr"):
+            gaps.append(gap(f"{m}, clean: {llm} few-shot minus zero-shot", m, (f"{llm}_few", "clean"), (f"{llm}_zero", "clean")))
+    for on, models in (("subset", NAMES), ("all", CLASSIFIERS)):
+        gaps += [gap(f"FPR, Kyrgyz minus Russian, {len(emails[on]):,} emails: {NAMES[d]}", "fpr", (d, langs[1]), (d, langs[0]), on)
+                 for d in models]
+    for name in langs:
+        gaps += [gap(f"recall, {name.removeprefix('translation_')} minus English, 200 emails: {NAMES[d]}", "recall", (d, name), (d, "clean"), "subset")
+                 for d in NAMES]
+    out.append(table("Paired differences, percentage points", ["Comparison", "Difference"], gaps))
     (RESULTS / "tables.md").write_text("\n".join(out))
     print("\n".join(out))
     print("Saved results/summary.csv, results/attacks.csv, results/tables.md")

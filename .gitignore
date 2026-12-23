@@ -8,3 +8,5 @@ models/
 results/llm/*_limit*.csv
 # the translation runs on 200 emails are results
 !results/llm/*_translation_*_limit200.csv
+# upload archive, rebuilt by src/build_paper.py
+paper/overleaf.zip
